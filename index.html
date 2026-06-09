@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UniRooms — University Room Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #0f1114;
+    --ink2: #3a3f47;
+    --ink3: #6b7280;
+    --line: #e5e7eb;
+    --line2: #f3f4f6;
+    --white: #ffffff;
+    --gold: #c9a84c;
+    --gold2: #f0d080;
+    --gold-bg: #fdf8ee;
+    --emerald: #1a6b4a;
+    --emerald-bg: #edf7f2;
+    --crimson: #9b1c1c;
+    --crimson-bg: #fef2f2;
+    --cobalt: #1e3a8a;
+    --cobalt-bg: #eff6ff;
+    --amber: #92400e;
+    --amber-bg: #fffbeb;
+    --sans: 'DM Sans', sans-serif;
+    --serif: 'DM Serif Display', serif;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,.12);
+  }
+
+  body { font-family: var(--sans); background: #f8f7f5; color: var(--ink); min-height: 100vh; }
+  #root { min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* ── Layout ── */
+  .layout { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 240px; flex-shrink: 0; background: var(--ink);
+    display: flex; flex-direction: column;
+    position: fixed; top: 0; left: 0; height: 100vh;
+    z-index: 100; padding: 0 0 24px;
+  }
+  .sidebar-logo {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .sidebar-logo h1 { font-family: var(--serif); color: var(--gold2); font-size: 22px; }
+  .sidebar-logo p { color: rgba(255,255,255,.4); font-size: 11px; margin-top: 2px; letter-spacing: .5px; }
+  .sidebar-nav { flex: 1; padding: 16px 12px; display: flex; flex-direction: column; gap: 2px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    border-radius: 8px; cursor: pointer; color: rgba(255,255,255,.55);
+    font-size: 14px; font-weight: 500; transition: all .15s; border: none;
+    background: none; width: 100%; text-align: left;
+  }
+  .nav-item:hover { background: rgba(255,255,255,.06); color: rgba(255,255,255,.9); }
+  .nav-item.active { background: rgba(201,168,76,.18); color: var(--gold2); }
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+  .sidebar-user {
+    margin: 0 12px; padding: 12px; border-radius: 8px;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08);
+  }
+  .sidebar-user .name { color: var(--white); font-size: 13px; font-weight: 500; }
+  .sidebar-user .role { color: rgba(255,255,255,.4); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+  .sidebar-user .logout-btn {
+    margin-top: 8px; font-size: 12px; color: rgba(255,255,255,.4); background: none;
+    border: none; cursor: pointer; padding: 0; display: flex; align-items: center; gap: 4px;
+  }
+  .sidebar-user .logout-btn:hover { color: var(--gold2); }
+
+  .main { margin-left: 240px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+  .page-header {
+    background: var(--white); border-bottom: 1px solid var(--line);
+    padding: 20px 36px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .page-header h2 { font-family: var(--serif); font-size: 24px; color: var(--ink); }
+  .page-header p { font-size: 13px; color: var(--ink3); margin-top: 2px; }
+  .page-body { padding: 28px 36px; flex: 1; }
+
+  /* ── Cards & Grids ── */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--white); border-radius: var(--radius); padding: 20px;
+    border: 1px solid var(--line); display: flex; align-items: center; gap: 16px;
+  }
+  .stat-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .stat-info .label { font-size: 12px; color: var(--ink3); font-weight: 500; text-transform: uppercase; letter-spacing: .4px; }
+  .stat-info .value { font-size: 28px; font-weight: 600; color: var(--ink); line-height: 1.1; margin-top: 2px; }
+
+  .card {
+    background: var(--white); border-radius: var(--radius);
+    border: 1px solid var(--line); overflow: hidden;
+  }
+  .card-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card-title { font-size: 15px; font-weight: 600; color: var(--ink); }
+  .card-body { padding: 20px; }
+
+  .rooms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .room-card {
+    background: var(--white); border-radius: var(--radius); border: 1px solid var(--line);
+    overflow: hidden; cursor: pointer; transition: all .15s;
+  }
+  .room-card:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
+  .room-banner {
+    height: 80px; display: flex; align-items: center; justify-content: center;
+    font-size: 32px; position: relative;
+  }
+  .room-body { padding: 16px; }
+  .room-number { font-family: var(--serif); font-size: 18px; color: var(--ink); }
+  .room-type { font-size: 12px; color: var(--ink3); text-transform: uppercase; letter-spacing: .5px; margin-top: 2px; }
+  .room-price { font-size: 15px; font-weight: 600; color: var(--gold); margin-top: 8px; }
+  .room-amenities { font-size: 12px; color: var(--ink3); margin-top: 4px; }
+
+  /* ── Table ── */
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 11px; font-weight: 600; color: var(--ink3); text-transform: uppercase; letter-spacing: .5px; padding: 10px 16px; text-align: left; border-bottom: 1px solid var(--line); background: var(--line2); }
+  td { padding: 12px 16px; font-size: 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--line2); }
+
+  /* ── Badge ── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; letter-spacing: .3px;
+  }
+  .badge-green { background: var(--emerald-bg); color: var(--emerald); }
+  .badge-red { background: var(--crimson-bg); color: var(--crimson); }
+  .badge-blue { background: var(--cobalt-bg); color: var(--cobalt); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); }
+  .badge-gray { background: var(--line2); color: var(--ink3); }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px;
+    border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer;
+    border: none; transition: all .15s; font-family: var(--sans);
+  }
+  .btn-primary { background: var(--gold); color: var(--white); }
+  .btn-primary:hover { background: #b8922e; }
+  .btn-secondary { background: var(--line2); color: var(--ink2); border: 1px solid var(--line); }
+  .btn-secondary:hover { background: var(--line); }
+  .btn-danger { background: var(--crimson-bg); color: var(--crimson); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+  /* ── Forms ── */
+  .form-group { margin-bottom: 18px; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--ink2); margin-bottom: 6px; }
+  .form-control {
+    width: 100%; padding: 10px 14px; border: 1px solid var(--line);
+    border-radius: 8px; font-size: 14px; font-family: var(--sans); color: var(--ink);
+    background: var(--white); outline: none; transition: border-color .15s;
+  }
+  .form-control:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,168,76,.1); }
+  select.form-control { appearance: none; }
+  textarea.form-control { resize: vertical; min-height: 90px; }
+  .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* ── Auth Page ── */
+  .auth-page {
+    min-height: 100vh; display: flex; align-items: stretch;
+  }
+  .auth-left {
+    flex: 1; background: var(--ink);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    padding: 60px 48px; text-align: center; position: relative; overflow: hidden;
+  }
+  .auth-left::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 30% 70%, rgba(201,168,76,.12) 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 20%, rgba(201,168,76,.08) 0%, transparent 50%);
+  }
+  .auth-left-content { position: relative; z-index: 1; }
+  .auth-logo { font-family: var(--serif); font-size: 42px; color: var(--gold2); line-height: 1; }
+  .auth-tagline { color: rgba(255,255,255,.5); font-size: 15px; margin-top: 12px; line-height: 1.6; }
+  .auth-features { margin-top: 40px; display: flex; flex-direction: column; gap: 14px; }
+  .auth-feature { display: flex; align-items: center; gap: 12px; text-align: left; }
+  .auth-feature-icon { width: 36px; height: 36px; background: rgba(201,168,76,.15); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .auth-feature-text { color: rgba(255,255,255,.7); font-size: 14px; }
+
+  .auth-right {
+    width: 480px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    padding: 48px; background: var(--white);
+  }
+  .auth-form-wrap { width: 100%; }
+  .auth-form-title { font-family: var(--serif); font-size: 28px; color: var(--ink); }
+  .auth-form-sub { font-size: 14px; color: var(--ink3); margin-top: 6px; margin-bottom: 32px; }
+  .auth-tabs { display: flex; gap: 0; margin-bottom: 28px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+  .auth-tab {
+    flex: 1; padding: 10px; text-align: center; font-size: 14px; font-weight: 500;
+    cursor: pointer; background: var(--line2); color: var(--ink3); border: none; font-family: var(--sans); transition: all .15s;
+  }
+  .auth-tab.active { background: var(--gold); color: var(--white); }
+
+  /* ── Empty state ── */
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--ink3); }
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 15px; }
+
+  /* ── Alert ── */
+  .alert { padding: 12px 16px; border-radius: 8px; font-size: 14px; margin-bottom: 16px; }
+  .alert-error { background: var(--crimson-bg); color: var(--crimson); border: 1px solid #fecaca; }
+  .alert-success { background: var(--emerald-bg); color: var(--emerald); border: 1px solid #a7f3d0; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px;
+  }
+  .modal {
+    background: var(--white); border-radius: 14px; width: 100%; max-width: 500px;
+    box-shadow: var(--shadow-lg); overflow: hidden;
+  }
+  .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--line); }
+  .modal-header h3 { font-family: var(--serif); font-size: 20px; }
+  .modal-body { padding: 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 10px; }
+
+  /* ── Home Page ── */
+  .home-hero {
+    background: var(--ink); color: var(--white); padding: 60px 48px;
+    position: relative; overflow: hidden;
+  }
+  .home-hero::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 80% 50%, rgba(201,168,76,.15) 0%, transparent 60%);
+  }
+  .home-hero-content { position: relative; z-index: 1; max-width: 600px; }
+  .home-hero h1 { font-family: var(--serif); font-size: 48px; line-height: 1.1; color: var(--white); }
+  .home-hero h1 em { color: var(--gold2); font-style: normal; }
+  .home-hero p { margin-top: 16px; color: rgba(255,255,255,.6); font-size: 17px; line-height: 1.6; }
+  .home-hero .btn-group { margin-top: 28px; display: flex; gap: 12px; }
+
+  .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding: 36px 48px; }
+  .feature-card {
+    background: var(--white); border-radius: var(--radius); padding: 24px;
+    border: 1px solid var(--line);
+  }
+  .feature-icon { font-size: 28px; margin-bottom: 12px; }
+  .feature-title { font-size: 16px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+  .feature-desc { font-size: 14px; color: var(--ink3); line-height: 1.6; }
+
+  .loading { display: flex; align-items: center; justify-content: center; padding: 40px; color: var(--ink3); font-size: 14px; }
+  .spinner { width: 20px; height: 20px; border: 2px solid var(--line); border-top-color: var(--gold); border-radius: 50%; animation: spin .8s linear infinite; margin-right: 10px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .no-sidebar { margin-left: 0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useContext, createContext, useCallback } = React;
+
+const API_BASE = 'http://localhost:8000/api';
+
+// ── Auth Context ──────────────────────────────────────────────
+const AuthCtx = createContext(null);
+function useAuth() { return useContext(AuthCtx); }
+
+function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(localStorage.getItem('token'));
+
+  useEffect(() => {
+    if (token) {
+      api('GET', '/auth/me/').then(data => {
+        if (data && !data.detail) setUser(data);
+        else { setToken(null); localStorage.removeItem('token'); }
+      });
+    }
+  }, [token]);
+
+  const login = (userData, accessToken) => {
+    localStorage.setItem('token', accessToken);
+    setToken(accessToken);
+    setUser(userData);
+  };
+  const logout = () => {
+    localStorage.removeItem('token');
+    setToken(null);
+    setUser(null);
+  };
+
+  return <AuthCtx.Provider value={{ user, token, login, logout }}>{children}</AuthCtx.Provider>;
+}
+
+// ── API Helper ────────────────────────────────────────────────
+async function api(method, path, body) {
+  const token = localStorage.getItem('token');
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  try {
+    const res = await fetch(API_BASE + path, {
+      method, headers,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return await res.json();
+  } catch {
+    return { detail: 'Cannot connect to server. Is the Django backend running on port 8000?' };
+  }
+}
+
+// ── Router (simple hash-based) ────────────────────────────────
+function useRoute() {
+  const [route, setRoute] = useState(window.location.hash.slice(1) || 'home');
+  useEffect(() => {
+    const handler = () => setRoute(window.location.hash.slice(1) || 'home');
+    window.addEventListener('hashchange', handler);
+    return () => window.removeEventListener('hashchange', handler);
+  }, []);
+  const navigate = (r) => { window.location.hash = r; setRoute(r); };
+  return [route, navigate];
+}
+
+// ── Shared Components ─────────────────────────────────────────
+function Badge({ status }) {
+  const map = {
+    active: ['badge-green', '●'], pending: ['badge-amber', '●'],
+    completed: ['badge-blue', '✓'], cancelled: ['badge-gray', '✕'],
+    open: ['badge-red', '!'], in_progress: ['badge-amber', '↻'],
+    resolved: ['badge-green', '✓'], closed: ['badge-gray', '✕'],
+    paid: ['badge-green', '✓'], overdue: ['badge-red', '!'],
+    waived: ['badge-blue', '~'], available: ['badge-green', '●'],
+    unavailable: ['badge-red', '●'],
+  };
+  const [cls, icon] = map[status] || ['badge-gray', '?'];
+  return <span className={`badge ${cls}`}>{icon} {status?.replace('_', ' ')}</span>;
+}
+
+function Spinner() {
+  return <div className="loading"><div className="spinner"></div> Loading…</div>;
+}
+
+function Modal({ title, children, onClose, footer }) {
+  return (
+    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <div className="modal-header">
+          <h3>{title}</h3>
+        </div>
+        <div className="modal-body">{children}</div>
+        {footer && <div className="modal-footer">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+// ── Home Page ─────────────────────────────────────────────────
+function HomePage({ navigate }) {
+  const { user } = useAuth();
+  const features = [
+    { icon: '🏠', title: 'Room Booking', desc: 'Browse and book from a variety of single, double, and suite rooms across campus.' },
+    { icon: '🔧', title: 'Maintenance Requests', desc: 'Submit and track maintenance issues in real-time with priority handling.' },
+    { icon: '💳', title: 'Fee Management', desc: 'View your accommodation fees and payment status all in one place.' },
+    { icon: '📊', title: 'Live Dashboard', desc: 'Your personal overview of room status, requests, and upcoming payments.' },
+    { icon: '🔒', title: 'Secure Access', desc: 'JWT-authenticated sessions keep your account safe and private.' },
+    { icon: '📱', title: 'Always Available', desc: 'Access the system anytime, from any device, from anywhere on campus.' },
+  ];
+  return (
+    <div>
+      <div className="home-hero">
+        <div className="home-hero-content">
+          <h1>Your campus home,<br/><em>managed simply.</em></h1>
+          <p>UniRooms is the all-in-one portal for university accommodation — book rooms, report issues, and track payments without the paperwork.</p>
+          <div className="btn-group">
+            {user
+              ? <button className="btn btn-primary" onClick={() => navigate('dashboard')}>Go to Dashboard →</button>
+              : <>
+                  <button className="btn btn-primary" onClick={() => navigate('login')}>Get Started →</button>
+                  <button className="btn btn-secondary" style={{color:'rgba(255,255,255,.7)', background:'rgba(255,255,255,.1)', border:'1px solid rgba(255,255,255,.15)'}} onClick={() => navigate('rooms')}>Browse Rooms</button>
+                </>
+            }
+          </div>
+        </div>
+      </div>
+      <div className="features-grid">
+        {features.map(f => (
+          <div className="feature-card" key={f.title}>
+            <div className="feature-icon">{f.icon}</div>
+            <div className="feature-title">{f.title}</div>
+            <div className="feature-desc">{f.desc}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ── Auth Page ─────────────────────────────────────────────────
+function AuthPage({ navigate }) {
+  const { login } = useAuth();
+  const [tab, setTab] = useState('login');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState({ email: '', password: '', username: '', first_name: '', last_name: '' });
+
+  const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
+
+  const submit = async () => {
+    setError(''); setLoading(true);
+    const endpoint = tab === 'login' ? '/auth/login/' : '/auth/register/';
+    const payload = tab === 'login'
+      ? { email: form.email, password: form.password }
+      : form;
+    const data = await api('POST', endpoint, payload);
+    setLoading(false);
+    if (data.access) {
+      login(data.user, data.access);
+      navigate('dashboard');
+    } else {
+      const msg = data.detail || Object.values(data).flat().join(' ');
+      setError(msg || 'Something went wrong.');
+    }
+  };
+
+  return (
+    <div className="auth-page">
+      <div className="auth-left">
+        <div className="auth-left-content">
+          <div className="auth-logo">UniRooms</div>
+          <div className="auth-tagline">University Room<br/>Management System</div>
+          <div className="auth-features">
+            {[['🏠','Book your room online'],['🔧','Submit maintenance requests'],['💳','Track your payments'],['📊','Real-time dashboard']].map(([i,t]) => (
+              <div className="auth-feature" key={t}>
+                <div className="auth-feature-icon">{i}</div>
+                <div className="auth-feature-text">{t}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="auth-right">
+        <div className="auth-form-wrap">
+          <div className="auth-form-title">Welcome{tab === 'login' ? ' back' : ' aboard'}</div>
+          <div className="auth-form-sub">{tab === 'login' ? 'Sign in to your account' : 'Create your student account'}</div>
+          <div className="auth-tabs">
+            <button className={`auth-tab ${tab==='login'?'active':''}`} onClick={() => { setTab('login'); setError(''); }}>Sign In</button>
+            <button className={`auth-tab ${tab==='register'?'active':''}`} onClick={() => { setTab('register'); setError(''); }}>Register</button>
+          </div>
+          {error && <div className="alert alert-error">{error}</div>}
+          {tab === 'register' && (
+            <div className="form-grid-2">
+              <div className="form-group">
+                <label className="form-label">First Name</label>
+                <input className="form-control" value={form.first_name} onChange={set('first_name')} placeholder="Alice" />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Last Name</label>
+                <input className="form-control" value={form.last_name} onChange={set('last_name')} placeholder="Nakato" />
+              </div>
+            </div>
+          )}
+          {tab === 'register' && (
+            <div className="form-group">
+              <label className="form-label">Username</label>
+              <input className="form-control" value={form.username} onChange={set('username')} placeholder="alice.nakato" />
+            </div>
+          )}
+          <div className="form-group">
+            <label className="form-label">Email Address</label>
+            <input className="form-control" type="email" value={form.email} onChange={set('email')} placeholder="you@university.ac.ug" />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Password</label>
+            <input className="form-control" type="password" value={form.password} onChange={set('password')} placeholder="Min. 6 characters" onKeyDown={e => e.key === 'Enter' && submit()} />
+          </div>
+          {tab === 'login' && (
+            <div style={{fontSize:'12px',color:'var(--ink3)',marginBottom:'16px',padding:'10px',background:'var(--line2)',borderRadius:'8px'}}>
+            </div>
+          )}
+          <button className="btn btn-primary" style={{width:'100%',justifyContent:'center',padding:'12px'}} onClick={submit} disabled={loading}>
+            {loading ? 'Please wait…' : tab === 'login' ? 'Sign In →' : 'Create Account →'}
+          </button>
+          <div style={{textAlign:'center',marginTop:'20px'}}>
+            <button className="btn btn-secondary btn-sm" onClick={() => navigate('home')}>← Back to Home</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Dashboard ─────────────────────────────────────────────────
+function Dashboard({ navigate }) {
+  const { user } = useAuth();
+  const [data, setData] = useState({ rooms: [], allocations: [], maintenance: [], payments: [] });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([
+      api('GET', '/rooms/'),
+      api('GET', '/allocations/'),
+      api('GET', '/maintenance/'),
+      api('GET', '/payments/'),
+    ]).then(([rooms, allocations, maintenance, payments]) => {
+      setData({
+        rooms: Array.isArray(rooms) ? rooms : [],
+        allocations: Array.isArray(allocations) ? allocations : [],
+        maintenance: Array.isArray(maintenance) ? maintenance : [],
+        payments: Array.isArray(payments) ? payments : [],
+      });
+      setLoading(false);
+    });
+  }, []);
+
+  if (loading) return <Spinner />;
+
+  const availRooms = data.rooms.filter(r => r.is_available).length;
+  const activeAlloc = data.allocations.filter(a => a.status === 'active').length;
+  const openReqs = data.maintenance.filter(m => m.status === 'open').length;
+  const pendingPay = data.payments.filter(p => p.status === 'pending').length;
+
+  return (
+    <div>
+      <div className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-icon" style={{background:'var(--gold-bg)'}}>🏠</div>
+          <div className="stat-info"><div className="label">Available Rooms</div><div className="value">{availRooms}</div></div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon" style={{background:'var(--emerald-bg)'}}>✅</div>
+          <div className="stat-info"><div className="label">My Allocations</div><div className="value">{activeAlloc}</div></div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon" style={{background:'var(--crimson-bg)'}}>🔧</div>
+          <div className="stat-info"><div className="label">Open Requests</div><div className="value">{openReqs}</div></div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon" style={{background:'var(--cobalt-bg)'}}>💳</div>
+          <div className="stat-info"><div className="label">Pending Payments</div><div className="value">{pendingPay}</div></div>
+        </div>
+      </div>
+
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'20px'}}>
+        <div className="card">
+          <div className="card-header">
+            <span className="card-title">Recent Allocations</span>
+            <button className="btn btn-secondary btn-sm" onClick={() => navigate('allocations')}>View all</button>
+          </div>
+          <table>
+            <thead><tr><th>Room</th><th>Status</th><th>Dates</th></tr></thead>
+            <tbody>
+              {data.allocations.slice(0,4).map(a => (
+                <tr key={a.id}>
+                  <td><strong>Room {a.room?.room_number}</strong><br/><span style={{fontSize:'12px',color:'var(--ink3)'}}>{a.room?.room_type}</span></td>
+                  <td><Badge status={a.status} /></td>
+                  <td style={{fontSize:'12px',color:'var(--ink3)'}}>{a.start_date} → {a.end_date}</td>
+                </tr>
+              ))}
+              {!data.allocations.length && <tr><td colSpan="3" style={{textAlign:'center',color:'var(--ink3)',padding:'20px'}}>No allocations yet</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <div className="card">
+          <div className="card-header">
+            <span className="card-title">Maintenance Requests</span>
+            <button className="btn btn-secondary btn-sm" onClick={() => navigate('maintenance')}>View all</button>
+          </div>
+          <table>
+            <thead><tr><th>Issue</th><th>Priority</th><th>Status</th></tr></thead>
+            <tbody>
+              {data.maintenance.slice(0,4).map(m => (
+                <tr key={m.id}>
+                  <td>{m.title}</td>
+                  <td><Badge status={m.priority} /></td>
+                  <td><Badge status={m.status} /></td>
+                </tr>
+              ))}
+              {!data.maintenance.length && <tr><td colSpan="3" style={{textAlign:'center',color:'var(--ink3)',padding:'20px'}}>No requests</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Rooms Page ────────────────────────────────────────────────
+function RoomsPage() {
+  const { user } = useAuth();
+  const [rooms, setRooms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState('all');
+  const [selected, setSelected] = useState(null);
+  const [bookModal, setBookModal] = useState(false);
+  const [bookForm, setBookForm] = useState({ start_date: '', end_date: '' });
+  const [msg, setMsg] = useState('');
+
+  const load = () => api('GET', '/rooms/').then(d => { setRooms(Array.isArray(d) ? d : []); setLoading(false); });
+  useEffect(() => { load(); }, []);
+
+  const filtered = rooms.filter(r => filter === 'all' || r.room_type === filter || (filter === 'available' && r.is_available));
+
+  const book = async () => {
+    if (!user) { setMsg('Please log in first.'); return; }
+    const data = await api('POST', '/allocations/', {
+      student_id: user.id,
+      room_id: selected.id,
+      start_date: bookForm.start_date,
+      end_date: bookForm.end_date,
+    });
+    if (data.id) {
+      setMsg('Room booked successfully!');
+      setBookModal(false);
+      load();
+    } else {
+      setMsg(data.detail || JSON.stringify(data));
+    }
+  };
+
+  const colors = { single: '#fdf8ee', double: '#edf7f2', suite: '#eff6ff' };
+  const emojis = { single: '🛏️', double: '🛏️🛏️', suite: '🏡' };
+  const fmt = n => 'UGX ' + Number(n).toLocaleString();
+
+  if (loading) return <Spinner />;
+
+  return (
+    <div>
+      {msg && <div className={`alert ${msg.includes('success') ? 'alert-success' : 'alert-error'}`}>{msg}</div>}
+      <div style={{display:'flex',gap:'8px',marginBottom:'20px',flexWrap:'wrap'}}>
+        {['all','available','single','double','suite'].map(f => (
+          <button key={f} className={`btn ${filter===f ? 'btn-primary' : 'btn-secondary'} btn-sm`} onClick={() => setFilter(f)}>
+            {f.charAt(0).toUpperCase() + f.slice(1)}
+          </button>
+        ))}
+        <span style={{marginLeft:'auto',fontSize:'13px',color:'var(--ink3)',alignSelf:'center'}}>{filtered.length} rooms</span>
+      </div>
+      <div className="rooms-grid">
+        {filtered.map(r => (
+          <div className="room-card" key={r.id} onClick={() => { setSelected(r); setMsg(''); }}>
+            <div className="room-banner" style={{background: colors[r.room_type] || '#f8f7f5'}}>
+              {emojis[r.room_type] || '🏠'}
+              <div style={{position:'absolute',top:10,right:10}}>
+                <Badge status={r.is_available ? 'available' : 'unavailable'} />
+              </div>
+            </div>
+            <div className="room-body">
+              <div className="room-number">Room {r.room_number}</div>
+              <div className="room-type">{r.room_type} · Floor {r.floor} · {r.capacity} person{r.capacity>1?'s':''}</div>
+              <div className="room-price">{fmt(r.price_per_month)} / month</div>
+              <div className="room-amenities">{r.amenities}</div>
+            </div>
+          </div>
+        ))}
+        {!filtered.length && <div className="empty-state" style={{gridColumn:'1/-1'}}><div className="icon">🏠</div><p>No rooms match your filter</p></div>}
+      </div>
+
+      {selected && !bookModal && (
+        <Modal title={`Room ${selected.room_number}`} onClose={() => setSelected(null)}
+          footer={<>
+            <button className="btn btn-secondary" onClick={() => setSelected(null)}>Close</button>
+            {selected.is_available && user && <button className="btn btn-primary" onClick={() => setBookModal(true)}>Book This Room</button>}
+          </>}>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'12px',fontSize:'14px'}}>
+            {[['Type',selected.room_type],['Floor',selected.floor],['Capacity',`${selected.capacity} person(s)`],['Price',fmt(selected.price_per_month)+'/mo'],['Availability',selected.is_available?'Available':'Occupied'],['Amenities',selected.amenities]].map(([k,v]) => (
+              <div key={k}><div style={{fontSize:'11px',color:'var(--ink3)',fontWeight:600,textTransform:'uppercase',letterSpacing:'.4px'}}>{k}</div><div style={{marginTop:3,fontWeight:500}}>{v}</div></div>
+            ))}
+          </div>
+          {selected.description && <p style={{marginTop:14,fontSize:14,color:'var(--ink3)',lineHeight:1.6}}>{selected.description}</p>}
+        </Modal>
+      )}
+      {bookModal && selected && (
+        <Modal title={`Book Room ${selected.room_number}`} onClose={() => setBookModal(false)}
+          footer={<>
+            <button className="btn btn-secondary" onClick={() => setBookModal(false)}>Cancel</button>
+            <button className="btn btn-primary" onClick={book}>Confirm Booking</button>
+          </>}>
+          <div className="form-group">
+            <label className="form-label">Start Date</label>
+            <input type="date" className="form-control" value={bookForm.start_date} onChange={e => setBookForm(f => ({...f, start_date: e.target.value}))} />
+          </div>
+          <div className="form-group">
+            <label className="form-label">End Date</label>
+            <input type="date" className="form-control" value={bookForm.end_date} onChange={e => setBookForm(f => ({...f, end_date: e.target.value}))} />
+          </div>
+          <div style={{fontSize:'13px',color:'var(--ink3)',background:'var(--line2)',padding:'10px',borderRadius:'8px'}}>
+            Monthly fee: <strong>{fmt(selected.price_per_month)}</strong>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+// ── Maintenance Page ──────────────────────────────────────────
+function MaintenancePage() {
+  const { user } = useAuth();
+  const [items, setItems] = useState([]);
+  const [rooms, setRooms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [modal, setModal] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [form, setForm] = useState({ room_id: '', title: '', description: '', priority: 'medium' });
+
+  const load = () => {
+    Promise.all([api('GET', '/maintenance/'), api('GET', '/rooms/')]).then(([m, r]) => {
+      setItems(Array.isArray(m) ? m : []);
+      setRooms(Array.isArray(r) ? r : []);
+      setLoading(false);
+    });
+  };
+  useEffect(() => { load(); }, []);
+
+  const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
+
+  const submit = async () => {
+    const data = await api('POST', '/maintenance/', { ...form, room_id: Number(form.room_id) });
+    if (data.id) {
+      setMsg('Request submitted successfully!');
+      setModal(false);
+      setForm({ room_id: '', title: '', description: '', priority: 'medium' });
+      load();
+    } else {
+      setMsg(data.detail || JSON.stringify(data));
+    }
+  };
+
+  if (loading) return <Spinner />;
+
+  return (
+    <div>
+      {msg && <div className={`alert ${msg.includes('success') ? 'alert-success' : 'alert-error'}`}>{msg}</div>}
+      <div style={{display:'flex',justifyContent:'flex-end',marginBottom:'16px'}}>
+        <button className="btn btn-primary" onClick={() => setModal(true)}>+ New Request</button>
+      </div>
+      <div className="card">
+        <table>
+          <thead>
+            <tr><th>Issue</th><th>Room</th><th>Priority</th><th>Status</th><th>Date</th></tr>
+          </thead>
+          <tbody>
+            {items.map(m => (
+              <tr key={m.id}>
+                <td>
+                  <strong>{m.title}</strong>
+                  <div style={{fontSize:'12px',color:'var(--ink3)',marginTop:2}}>{m.description?.slice(0,50)}{m.description?.length>50?'…':''}</div>
+                </td>
+                <td>Room {m.room_number}</td>
+                <td><Badge status={m.priority} /></td>
+                <td><Badge status={m.status} /></td>
+                <td style={{fontSize:'12px',color:'var(--ink3)'}}>{new Date(m.submitted_at).toLocaleDateString()}</td>
+              </tr>
+            ))}
+            {!items.length && <tr><td colSpan="5"><div className="empty-state"><div className="icon">🔧</div><p>No maintenance requests</p></div></td></tr>}
+          </tbody>
+        </table>
+      </div>
+      {modal && (
+        <Modal title="Submit Maintenance Request" onClose={() => setModal(false)}
+          footer={<>
+            <button className="btn btn-secondary" onClick={() => setModal(false)}>Cancel</button>
+            <button className="btn btn-primary" onClick={submit}>Submit Request</button>
+          </>}>
+          <div className="form-group">
+            <label className="form-label">Room</label>
+            <select className="form-control" value={form.room_id} onChange={set('room_id')}>
+              <option value="">Select room…</option>
+              {rooms.map(r => <option key={r.id} value={r.id}>Room {r.room_number} ({r.room_type})</option>)}
+            </select>
+          </div>
+          <div className="form-group">
+            <label className="form-label">Issue Title</label>
+            <input className="form-control" value={form.title} onChange={set('title')} placeholder="e.g. Leaking tap in bathroom" />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Description</label>
+            <textarea className="form-control" value={form.description} onChange={set('description')} placeholder="Describe the issue in detail…" />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Priority</label>
+            <select className="form-control" value={form.priority} onChange={set('priority')}>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="urgent">Urgent</option>
+            </select>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+// ── Payments Page ─────────────────────────────────────────────
+function PaymentsPage() {
+  const [payments, setPayments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState('');
+
+  const load = () => api('GET', '/payments/').then(d => { setPayments(Array.isArray(d) ? d : []); setLoading(false); });
+  useEffect(() => { load(); }, []);
+
+  const markPaid = async (id) => {
+    const data = await api('PATCH', `/payments/${id}/mark_paid/`);
+    if (data.id) { setMsg('Payment marked as paid.'); load(); }
+  };
+
+  const fmt = n => 'UGX ' + Number(n).toLocaleString();
+
+  if (loading) return <Spinner />;
+
+  const total = payments.reduce((s, p) => s + parseFloat(p.amount), 0);
+  const paid = payments.filter(p => p.status === 'paid').reduce((s, p) => s + parseFloat(p.amount), 0);
+
+  return (
+    <div>
+      {msg && <div className="alert alert-success">{msg}</div>}
+      <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'16px',marginBottom:'24px'}}>
+        {[['Total Fees',fmt(total),'var(--gold-bg)','💰'],['Paid',fmt(paid),'var(--emerald-bg)','✅'],['Outstanding',fmt(total-paid),'var(--crimson-bg)','⚠️']].map(([l,v,bg,i]) => (
+          <div className="stat-card" key={l}>
+            <div className="stat-icon" style={{background:bg}}>{i}</div>
+            <div className="stat-info"><div className="label">{l}</div><div className="value" style={{fontSize:'18px'}}>{v}</div></div>
+          </div>
+        ))}
+      </div>
+      <div className="card">
+        <table>
+          <thead>
+            <tr><th>Reference</th><th>Room</th><th>Amount</th><th>Due Date</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {payments.map(p => (
+              <tr key={p.id}>
+                <td><strong>{p.reference}</strong></td>
+                <td>Room {p.room_number}</td>
+                <td>{fmt(p.amount)}</td>
+                <td style={{fontSize:'12px',color:'var(--ink3)'}}>{p.due_date}</td>
+                <td><Badge status={p.status} /></td>
+                <td>
+                  {p.status === 'pending' &&
+                    <button className="btn btn-secondary btn-sm" onClick={() => markPaid(p.id)}>Mark Paid</button>}
+                </td>
+              </tr>
+            ))}
+            {!payments.length && <tr><td colSpan="6"><div className="empty-state"><div className="icon">💳</div><p>No payment records</p></div></td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// ── Allocations Page ──────────────────────────────────────────
+function AllocationsPage() {
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api('GET', '/allocations/').then(d => { setItems(Array.isArray(d) ? d : []); setLoading(false); });
+  }, []);
+
+  if (loading) return <Spinner />;
+
+  return (
+    <div className="card">
+      <table>
+        <thead>
+          <tr><th>Student</th><th>Room</th><th>Start Date</th><th>End Date</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {items.map(a => (
+            <tr key={a.id}>
+              <td>
+                <strong>{a.student?.full_name}</strong>
+                <div style={{fontSize:'12px',color:'var(--ink3)'}}>{a.student?.email}</div>
+              </td>
+              <td>Room {a.room?.room_number} <span style={{fontSize:'12px',color:'var(--ink3)'}}>({a.room?.room_type})</span></td>
+              <td style={{fontSize:'12px',color:'var(--ink3)'}}>{a.start_date}</td>
+              <td style={{fontSize:'12px',color:'var(--ink3)'}}>{a.end_date}</td>
+              <td><Badge status={a.status} /></td>
+            </tr>
+          ))}
+          {!items.length && <tr><td colSpan="5"><div className="empty-state"><div className="icon">🏠</div><p>No allocations found</p></div></td></tr>}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ── Sidebar & Layout ──────────────────────────────────────────
+const NAV = [
+  { id: 'home',        label: 'Home',          icon: '🏠', public: true },
+  { id: 'rooms',       label: 'Browse Rooms',  icon: '🛏️', public: true },
+  { id: 'dashboard',   label: 'Dashboard',     icon: '📊' },
+  { id: 'allocations', label: 'Allocations',   icon: '📋' },
+  { id: 'maintenance', label: 'Maintenance',   icon: '🔧' },
+  { id: 'payments',    label: 'Payments',      icon: '💳' },
+];
+
+const PAGE_TITLES = {
+  home: ['Home', 'Welcome to UniRooms'],
+  rooms: ['Browse Rooms', 'Find and book your accommodation'],
+  dashboard: ['Dashboard', 'Your overview'],
+  allocations: ['Allocations', 'Your room assignments'],
+  maintenance: ['Maintenance', 'Submit and track repair requests'],
+  payments: ['Payments', 'Your fee records'],
+  login: ['Sign In', ''],
+};
+
+function AppShell() {
+  const { user, logout } = useAuth();
+  const [route, navigate] = useRoute();
+
+  const noSidebar = route === 'login' || route === 'home';
+  const [title, sub] = PAGE_TITLES[route] || ['', ''];
+
+  const navItems = NAV.filter(n => n.public || user);
+
+  if (noSidebar) {
+    return (
+      <div style={{minHeight:'100vh'}}>
+        {route === 'home' && (
+          <>
+            <div style={{background:'var(--white)',borderBottom:'1px solid var(--line)',padding:'14px 36px',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+              <div style={{fontFamily:'var(--serif)',fontSize:'20px',color:'var(--ink)'}}>UniRooms</div>
+              <div style={{display:'flex',gap:'8px'}}>
+                <button className="btn btn-secondary btn-sm" onClick={() => navigate('rooms')}>Browse Rooms</button>
+                {user
+                  ? <button className="btn btn-primary btn-sm" onClick={() => navigate('dashboard')}>Dashboard</button>
+                  : <button className="btn btn-primary btn-sm" onClick={() => navigate('login')}>Sign In</button>
+                }
+              </div>
+            </div>
+            <HomePage navigate={navigate} />
+          </>
+        )}
+        {route === 'login' && <AuthPage navigate={navigate} />}
+      </div>
+    );
+  }
+
+  return (
+    <div className="layout">
+      <aside className="sidebar">
+        <div className="sidebar-logo">
+          <h1>UniRooms</h1>
+          <p>Room Management Portal</p>
+        </div>
+        <nav className="sidebar-nav">
+          {navItems.map(n => (
+            <button key={n.id} className={`nav-item ${route===n.id?'active':''}`} onClick={() => navigate(n.id)}>
+              <span className="nav-icon">{n.icon}</span>
+              {n.label}
+            </button>
+          ))}
+        </nav>
+        {user ? (
+          <div className="sidebar-user">
+            <div className="name">{user.full_name || user.email}</div>
+            <div className="role">{user.role}</div>
+            <button className="logout-btn" onClick={() => { logout(); navigate('home'); }}>← Sign out</button>
+          </div>
+        ) : (
+          <div style={{padding:'0 12px'}}>
+            <button className="btn btn-primary btn-sm" style={{width:'100%',justifyContent:'center'}} onClick={() => navigate('login')}>Sign In</button>
+          </div>
+        )}
+      </aside>
+      <main className="main">
+        <div className="page-header">
+          <div>
+            <h2>{title}</h2>
+            {sub && <p>{sub}</p>}
+          </div>
+        </div>
+        <div className="page-body">
+          {route === 'dashboard'   && <Dashboard navigate={navigate} />}
+          {route === 'rooms'       && <RoomsPage />}
+          {route === 'maintenance' && <MaintenancePage />}
+          {route === 'payments'    && <PaymentsPage />}
+          {route === 'allocations' && <AllocationsPage />}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+// ── App Root ──────────────────────────────────────────────────
+function App() {
+  return (
+    <AuthProvider>
+      <AppShell />
+    </AuthProvider>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
